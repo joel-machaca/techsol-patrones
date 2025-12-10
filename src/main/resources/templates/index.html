@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración TechSol</title>
+    <!-- Carga Bootstrap 5 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        /* Estilos personalizados para un mejor aspecto de panel */
+        body {
+            background-color: #f4f7f6; /* Fondo suave */
+            font-family: 'Inter', sans-serif;
+        }
+        .admin-header {
+            background-color: #2c3e50; /* Azul oscuro elegante */
+            color: white;
+            padding: 1rem 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-radius: 0.5rem;
+        }
+        .main-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+        }
+        .nav-pills .nav-link {
+            color: #2c3e50;
+            border-radius: 0.5rem;
+            margin-bottom: 0.5rem;
+            padding: 0.75rem 1rem;
+            transition: background-color 0.2s;
+        }
+        .nav-pills .nav-link.active {
+            background-color: #3498db; /* Azul primario */
+            color: white;
+        }
+        .output-area {
+            background-color: #ecf0f1; /* Gris claro para áreas de código */
+            border: 1px solid #bdc3c7;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            font-family: monospace;
+            min-height: 50px;
+        }
+        .card-title {
+            color: #3498db;
+        }
+        /* Utilidad para separar visualmente sub-secciones */
+        .subsection-separator {
+            border-top: 1px dashed #ccc;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid p-0">
+
+    <!-- Encabezado Fijo -->
+    <header class="admin-header sticky-top">
+        <h1 class="h3 m-0">⚙️ Panel de Administración TechSol</h1>
+
+        <span>OJO es una prueba de frontend y al ser algo sencillo pueda que no funcionen por algunas funciones avanzadas </span>
+        <span>,por lo que se recomienda hacerlo en otro mas especializado para el lado frontend esto es solo una prueba</span>
+    </header>
+
+    <div class="container-xl py-4">
+        <div class="row">
+            <!-- Columna de Navegación (8 secciones agrupadas) -->
+            <div class="col-lg-3 mb-4">
+                <div class="main-content p-3">
+                    <h2 class="h5 mb-3 text-secondary">Navegación</h2>
+                    <div class="nav flex-column nav-pills" id="v-pills-tab" role="tablist" aria-orientation="vertical">
+                        <button class="nav-link active" id="tab-pagos" data-bs-toggle="pill" data-bs-target="#content-pagos" type="button" role="tab" aria-controls="content-pagos" aria-selected="true">💳 Pagos</button>
+                        <button class="nav-link" id="tab-pedidos" data-bs-toggle="pill" data-bs-target="#content-pedidos" type="button" role="tab" aria-controls="content-pedidos" aria-selected="false">🛒 Pedidos</button>
+                        <button class="nav-link" id="tab-productos" data-bs-toggle="pill" data-bs-target="#content-productos" type="button" role="tab" aria-controls="content-productos" aria-selected="false">📦 Productos</button>
+                        <button class="nav-link" id="tab-paginado" data-bs-toggle="pill" data-bs-target="#content-paginado" type="button" role="tab" aria-controls="content-paginado" aria-selected="false">📄 Paginado</button>
+                        <button class="nav-link" id="tab-precios" data-bs-toggle="pill" data-bs-target="#content-precios" type="button" role="tab" aria-controls="content-precios" aria-selected="false">💰 Políticas de Precio</button>
+                        <button class="nav-link" id="tab-reportes" data-bs-toggle="pill" data-bs-target="#content-reportes" type="button" role="tab" aria-controls="content-reportes" aria-selected="false">📊 Reportes Financieros</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Columna de Contenido Principal -->
+            <div class="col-lg-9">
+                <div class="main-content">
+                    <div class="tab-content" id="v-pills-tabContent">
+
+                        <!-- SECCIÓN PAGOS (Activa por defecto) -->
+                        <div class="tab-pane fade show active" id="content-pagos" role="tabpanel" aria-labelledby="tab-pagos">
+                            <h2 class="card-title mb-4">💳 Gestión de Pagos</h2>
+
+                            <!-- Listar Pasarelas -->
+                            <div class="row g-3 align-items-end">
+                                <div class="col-12">
+                                    <button class="btn btn-primary w-100" onclick="listarPasarelas()">Listar Pasarelas Habilitadas</button>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label text-muted">Resultado de Listado:</label>
+                                    <div id="pagosList" class="output-area"></div>
+                                </div>
+                            </div>
+
+                            <div class="subsection-separator">
+                                <h3 class="h6">Habilitar/Deshabilitar Pasarela</h3>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <input type="text" id="paymentName" placeholder="Nombre pasarela (YAPE, PAYPAL, PLIN)" class="form-control">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-success w-100" onclick="enablePayment()">Habilitar</button>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-danger w-100" onclick="disablePayment()">Deshabilitar</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="subsection-separator">
+                                <h3 class="h6">Realizar Pago de Prueba</h3>
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-md-6">
+                                        <input type="number" id="amount" placeholder="Monto (ej: 100.50)" class="form-control">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <button class="btn btn-warning w-100" onclick="pay()">Pagar con Pasarela Actual</button>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label text-muted">Resultado de Pago:</label>
+                                        <div id="payResult" class="output-area"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SECCIÓN PEDIDOS -->
+                        <div class="tab-pane fade" id="content-pedidos" role="tabpanel" aria-labelledby="tab-pedidos">
+                            <h2 class="card-title mb-4">🛒 Gestión de Pedidos</h2>
+
+                            <!-- Crear Pedido -->
+                            <div class="row g-3">
+                                <h3 class="h6">Crear Nuevo Pedido</h3>
+                                <div class="col-md-4">
+                                    <input type="text" id="cliente" placeholder="Nombre del Cliente" class="form-control">
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="number" id="total" placeholder="Total del Pedido" class="form-control">
+                                </div>
+                                <div class="col-md-4">
+                                    <button class="btn btn-primary w-100" onclick="crearPedido()">Crear Pedido</button>
+                                </div>
+                            </div>
+
+                            <div class="subsection-separator">
+                                <h3 class="h6">Actualizar y Restaurar</h3>
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <input type="number" id="pedidoId" placeholder="ID Pedido" class="form-control">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="text" id="newState" placeholder="Nuevo estado (ej: ENVIADO)" class="form-control">
+                                    </div>
+                                    <div class="col-md-5 d-flex gap-2">
+                                        <button class="btn btn-warning flex-fill" onclick="cambiarEstado()">Cambiar Estado</button>
+                                        <button class="btn btn-secondary flex-fill" onclick="restaurarPedido()">Restaurar Pedido</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="subsection-separator">
+                                <label class="form-label text-muted">Resultado de Operación:</label>
+                                <div id="pedidoResult" class="output-area"></div>
+                            </div>
+                        </div>
+
+                        <!-- SECCIÓN PRODUCTOS -->
+                        <div class="tab-pane fade" id="content-productos" role="tabpanel" aria-labelledby="tab-productos">
+                            <h2 class="card-title mb-4">📦 Gestión de Productos</h2>
+
+                            <!-- Listar Productos -->
+                            <div class="row g-3 align-items-end">
+                                <div class="col-12">
+                                    <button class="btn btn-primary w-100" onclick="listarProductos()">Listar Todos los Productos</button>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label text-muted">Lista de Productos:</label>
+                                    <div id="productosList" class="output-area"></div>
+                                </div>
+                            </div>
+
+                            <div class="subsection-separator">
+                                <h3 class="h6">Crear Producto</h3>
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <input type="text" id="prodName" placeholder="Nombre producto" class="form-control">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="number" id="prodStock" placeholder="Stock" class="form-control">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="number" id="prodMinStock" placeholder="Stock mínimo" class="form-control">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="number" id="prodBasePrice" placeholder="Precio base" class="form-control">
+                                    </div>
+                                    <div class="col-12 mt-2">
+                                        <button class="btn btn-success w-100" onclick="crearProducto()">Crear Producto</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="subsection-separator">
+                                <h3 class="h6">Actualizar Producto</h3>
+                                <div class="row g-3">
+                                    <div class="col-md-2">
+                                        <input type="number" id="prodIdUpdate" placeholder="ID a actualizar" class="form-control">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <input type="text" id="prodNameUpdate" placeholder="Nuevo nombre" class="form-control">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <input type="number" id="prodStockUpdate" placeholder="Stock" class="form-control">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <input type="number" id="prodMinStockUpdate" placeholder="Stock mínimo" class="form-control">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <input type="number" id="prodBasePriceUpdate" placeholder="Precio base" class="form-control">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <button class="btn btn-warning w-100" onclick="actualizarProducto()">Actualizar</button>
+                                    </div>
+                                </div>
+                            </div>
+
+
+                            <div class="subsection-separator">
+                                <h3 class="h6">Obtener Precio Directo</h3>
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-md-6">
+                                        <input type="number" id="prodIdPrice" placeholder="ID producto" class="form-control">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <button class="btn btn-info w-100" onclick="obtenerPrecio()">Obtener Precio</button>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label text-muted">Precio Obtenido:</label>
+                                        <div id="precioResult" class="output-area"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SECCIÓN PRODUCTOS PAGINADOS -->
+                        <div class="tab-pane fade" id="content-paginado" role="tabpanel" aria-labelledby="tab-paginado">
+                            <h2 class="card-title mb-4">📄 Listado de Pedidos Paginado</h2>
+
+                            <div class="row g-3 align-items-end">
+                                <div class="col-md-4">
+                                    <input type="number" id="pageNumber" placeholder="Página (0-index)" class="form-control">
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="number" id="pageSize" placeholder="Tamaño de página" class="form-control">
+                                </div>
+                                <div class="col-md-4">
+                                    <button class="btn btn-primary w-100" onclick="listarPaginado()">Listar Paginado</button>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label text-muted">Resultado de Paginación (JSON):</label>
+                                    <div id="pagedResult" class="output-area"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SECCIÓN PRECIOS -->
+                        <div class="tab-pane fade" id="content-precios" role="tabpanel" aria-labelledby="tab-precios">
+                            <h2 class="card-title mb-4">💰 Políticas de Precio (Strategy Pattern)</h2>
+
+                            <div class="row g-3">
+                                <h3 class="h6">Configurar Estrategia</h3>
+                                <div class="col-md-4">
+                                    <button class="btn btn-primary w-100" onclick="setStandard()">Estrategia Estándar</button>
+                                </div>
+                                <div class="col-md-4">
+                                    <button class="btn btn-warning w-100" onclick="setDynamic()">Estrategia Dinámica</button>
+                                </div>
+                                <div class="col-md-4 d-flex gap-2 align-items-end">
+                                    <input type="number" id="discountPercent" placeholder="Descuento %" class="form-control">
+                                    <button class="btn btn-success" onclick="setDiscount()">Aplicar Descuento</button>
+                                </div>
+                            </div>
+
+                            <div class="subsection-separator">
+                                <h3 class="h6">Obtener Precio bajo Estrategia Actual</h3>
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-md-6">
+                                        <input type="number" id="productId" placeholder="ID Producto" class="form-control">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <button class="btn btn-info w-100" onclick="getPrice()">Obtener Precio Final</button>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label text-muted">Precio Final:</label>
+                                        <div id="priceResult" class="output-area"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SECCIÓN REPORTES -->
+                        <div class="tab-pane fade" id="content-reportes" role="tabpanel" aria-labelledby="tab-reportes">
+                            <h2 class="card-title mb-4">📊 Reportes Financieros</h2>
+
+                            <div class="row g-3 align-items-end">
+                                <div class="col-12">
+                                    <p class="text-muted">
+                                        Este reporte requiere autenticación básica y no se puede consumir directamente desde esta plantilla de Thymeleaf por limitaciones del navegador.
+                                        Para probarlo, usa Postman con Basic Auth (usuario/pass).
+                                    </p>
+                                    <button class="btn btn-primary w-100" disabled>Ver Reporte Financiero</button>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label text-muted">Contenido del Reporte:</label>
+                                    <div id="reportResult" class="output-area">
+                                        ⚠️ Use Postman para ver este reporte
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SCRIPTS: Se conservan exactamente como estaban -->
+<script>
+    const baseUrl = 'http://localhost:8080';
+
+    // Función de utilidad para manejar alerts (para evitar los de JS nativo)
+    function showCustomAlert(message) {
+        // En un entorno real se usaría un modal de Bootstrap o similar.
+        console.log("ALERT:", message);
+        alert(message);
+    }
+
+    function listarPasarelas() {
+        axios.get(`${baseUrl}/payments/list`).then(r => {
+            document.getElementById('pagosList').innerText = JSON.stringify(r.data, null, 2);
+        }).catch(err => {
+            document.getElementById('pagosList').innerText = 'Error: ' + (err.response?.data || err.message);
+        });
+    }
+
+    function enablePayment() {
+        const name = document.getElementById('paymentName').value;
+        if (!name) return showCustomAlert("Debe ingresar un nombre de pasarela.");
+        axios.post(`${baseUrl}/payments/enable/${name}`).then(() => listarPasarelas())
+            .catch(err => showCustomAlert('Error al habilitar: ' + (err.response?.data || err.message)));
+    }
+
+    function disablePayment() {
+        const name = document.getElementById('paymentName').value;
+        if (!name) return showCustomAlert("Debe ingresar un nombre de pasarela.");
+        axios.post(`${baseUrl}/payments/disable/${name}`).then(() => listarPasarelas())
+            .catch(err => showCustomAlert('Error al deshabilitar: ' + (err.response?.data || err.message)));
+    }
+
+    function pay() {
+        const name = document.getElementById('paymentName').value;
+        const amount = document.getElementById('amount').value;
+        if (!name || !amount) return showCustomAlert("Debe ingresar pasarela y monto.");
+
+        axios.post(`${baseUrl}/payments/pay/${name}?amount=${amount}`).then(r => {
+            document.getElementById('payResult').innerText = r.data;
+        }).catch(err => {
+            document.getElementById('payResult').innerText = 'Error en el pago: ' + (err.response?.data || err.message);
+        });
+    }
+
+    function crearPedido() {
+        const cliente = document.getElementById('cliente').value;
+        const total = document.getElementById('total').value;
+        if (!cliente || !total) return showCustomAlert("Debe ingresar cliente y total.");
+
+        axios.post(`${baseUrl}/pedidos?cliente=${cliente}&total=${total}`).then(r => {
+            document.getElementById('pedidoResult').innerText = JSON.stringify(r.data, null, 2);
+        }).catch(err => {
+            document.getElementById('pedidoResult').innerText = 'Error al crear pedido: ' + (err.response?.data || err.message);
+        });
+    }
+
+    function cambiarEstado() {
+        const id = document.getElementById('pedidoId').value;
+        const state = document.getElementById('newState').value;
+        if (!id || !state) return showCustomAlert("Debe ingresar ID y nuevo estado.");
+
+        axios.post(`${baseUrl}/pedidos/${id}/state?state=${state}`).then(r => {
+            document.getElementById('pedidoResult').innerText = JSON.stringify(r.data, null, 2);
+        }).catch(err => {
+            document.getElementById('pedidoResult').innerText = 'Error al cambiar estado: ' + (err.response?.data || err.message);
+        });
+    }
+
+    function restaurarPedido() {
+        axios.post(`${baseUrl}/pedidos/restore`).then(r => {
+            document.getElementById('pedidoResult').innerText = JSON.stringify(r.data, null, 2);
+        }).catch(err => {
+            document.getElementById('pedidoResult').innerText = 'Error al restaurar pedido: ' + (err.response?.data || err.message);
+        });
+    }
+
+    function setStandard() {
+        axios.post(`${baseUrl}/pricing/strategy/standard`).then(r => showCustomAlert(r.data))
+            .catch(err => showCustomAlert('Error: ' + (err.response?.data || err.message)));
+    }
+
+    function setDiscount() {
+        const percent = document.getElementById('discountPercent').value;
+        if (!percent) return showCustomAlert("Debe ingresar un porcentaje de descuento.");
+
+        axios.post(`${baseUrl}/pricing/strategy/discount?percent=${percent}`).then(r => showCustomAlert(r.data))
+            .catch(err => showCustomAlert('Error: ' + (err.response?.data || err.message)));
+    }
+
+    function setDynamic() {
+        axios.post(`${baseUrl}/pricing/strategy/dynamic`).then(r => showCustomAlert(r.data))
+            .catch(err => showCustomAlert('Error: ' + (err.response?.data || err.message)));
+    }
+
+    function getPrice() {
+        const id = document.getElementById('productId').value;
+        if (!id) return showCustomAlert("Debe ingresar un ID de producto.");
+
+        axios.get(`${baseUrl}/pricing/product/${id}`).then(r => {
+            document.getElementById('priceResult').innerText = r.data;
+        }).catch(err => {
+            document.getElementById('priceResult').innerText = 'Error al obtener precio: ' + (err.response?.data || err.message);
+        });
+    }
+
+    function listarPaginado() {
+        const page = document.getElementById('pageNumber').value || 0;
+        const size = document.getElementById('pageSize').value || 5;
+        axios.get(`${baseUrl}/pedidos/paged?page=${page}&size=${size}`)
+            .then(r => {
+                document.getElementById('pagedResult').innerText = JSON.stringify(r.data.content, null, 2);
+            })
+            .catch(err => {
+                document.getElementById('pagedResult').innerText = 'Error al obtener datos: ' + (err.response?.data || err.message);
+                console.error(err);
+            });
+    }
+
+    // PRODUCTOS
+    function listarProductos() {
+        axios.get(`${baseUrl}/products`)
+            .then(r => document.getElementById('productosList').innerText = JSON.stringify(r.data, null, 2))
+            .catch(err => {
+                document.getElementById('productosList').innerText = 'Error al listar productos: ' + (err.response?.data || err.message);
+            });
+    }
+
+    function crearProducto() {
+        const nombre = document.getElementById('prodName').value;
+        const stock = document.getElementById('prodStock').value;
+        const minStock = document.getElementById('prodMinStock').value;
+        const basePrice = document.getElementById('prodBasePrice').value;
+        if (!nombre || !stock || !minStock || !basePrice) return showCustomAlert("Debe completar todos los campos.");
+
+        axios.post(`${baseUrl}/products`, {
+            name: nombre,
+            stock: Number(stock),
+            minStock: Number(minStock),
+            basePrice: Number(basePrice)
+        })
+            .then(r => showCustomAlert("Producto creado: " + JSON.stringify(r.data)))
+            .catch(err => showCustomAlert('Error al crear producto: ' + (err.response?.data || err.message)));
+    }
+
+    function actualizarProducto() {
+        const id = document.getElementById('prodIdUpdate').value;
+        const nombre = document.getElementById('prodNameUpdate').value;
+        const stock = document.getElementById('prodStockUpdate').value;
+        const minStock = document.getElementById('prodMinStockUpdate').value;
+        const basePrice = document.getElementById('prodBasePriceUpdate').value;
+        if (!id || !nombre || !stock || !minStock || !basePrice) return showCustomAlert("Debe completar todos los campos.");
+
+        axios.put(`${baseUrl}/products/${id}`, {
+            name: nombre,
+            stock: Number(stock),
+            minStock: Number(minStock),
+            basePrice: Number(basePrice)
+        })
+            .then(r => showCustomAlert("Producto actualizado: " + JSON.stringify(r.data)))
+            .catch(err => showCustomAlert('Error al actualizar producto: ' + (err.response?.data || err.message)));
+    }
+
+
+    function obtenerPrecio() {
+        const id = document.getElementById('prodIdPrice').value;
+        if (!id) return showCustomAlert("Debe ingresar un ID de producto.");
+
+        axios.get(`${baseUrl}/products/${id}/price`)
+            .then(r => document.getElementById('precioResult').innerText = `Precio: ${r.data}`)
+            .catch(err => {
+                document.getElementById('precioResult').innerText = 'Error al obtener precio: ' + (err.response?.data || err.message);
+            });
+    }
+
+
+</script>
+<!-- Carga Bootstrap JS al final para los componentes (Tabs, etc.) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
